@@ -1,0 +1,20 @@
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
+const { strict: assert } = require('node:assert');
+const source = readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+runInNewContext(source + `
+  let state=start();
+  const apply=(...names)=> { for(const name of names) state=step(state,name); };
+  apply('seal','bind');
+  assert.equal(state.ended,false);
+  apply('camp','fen','restore','restore','camp','vault','restore','camp','bridge','restore','camp','seal','bind');
+  assert.equal(state.wards.length,3);
+  assert.equal(state.hp,5);
+  assert.equal(state.ended,true);
+  assert.match(state.event,/dragon sleeps/);
+  state=start();
+  apply('rest','rest','rest','rest','rest','rest');
+  assert.equal(state.ended,true);
+  assert.deepEqual(options(state).length,0);
+`, { assert });
+console.log('Rotland win, blocked seal, duplicate ward and loss paths passed');

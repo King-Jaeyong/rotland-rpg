@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotland RPG · The Hollow Seal</title>
+<style>
+:root{color-scheme:dark;--paper:#ece6d1;--night:#171d20;--line:#444b45;--gold:#e2c974;--muted:#b7bfaf}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 66% 0%,#34453d,var(--night) 57%);color:var(--paper);font:1rem/1.6 system-ui,sans-serif;min-height:100vh}
+main{width:min(850px,calc(100% - 2rem));margin:auto;padding:clamp(28px,6vw,85px) 0}header,p{margin:0 0 1rem}header p{color:var(--muted)}h1,h2{font-family:Georgia,serif;line-height:1;margin:.2em 0 .45em}h1{font-size:clamp(2.75rem,9vw,6rem);font-weight:400;letter-spacing:-.07em}h2{font-size:clamp(1.6rem,4vw,2.6rem);font-weight:400}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.55fr);border:1px solid var(--line);background:#202825}section,aside{padding:clamp(20px,4vw,42px)}aside{border-left:1px solid var(--line);color:var(--muted)}dl{display:grid;grid-template-columns:1fr auto;gap:.4rem 1rem;margin:0}dd{margin:0;color:var(--paper)}
+#actions{display:grid;gap:.6rem;margin-top:1.5rem}button{font:inherit;text-align:left;padding:.65rem .9rem;border:1px solid #73765a;background:#29332c;color:var(--paper);border-radius:4px;cursor:pointer}button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold)}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}#event{color:var(--gold);min-height:1.6em}#reset{margin-top:1.5rem}small{color:var(--muted)}@media(max-width:620px){.grid{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<main>
+<header><p>Rotland RPG</p><h1>The Hollow Seal</h1><p>Restore three ward stones before the ancient dragon wakes.</p></header>
+<div class="grid">
+<section aria-labelledby="place"><h2 id="place"></h2><p id="description"></p><p id="event" role="status"></p><div id="actions"></div></section>
+<aside aria-label="Expedition status"><dl><dt>Vitality</dt><dd id="hp"></dd><dt>Wards</dt><dd id="wards"></dd><dt>Supplies</dt><dd id="supplies"></dd><dt>Dread</dt><dd id="dread"></dd></dl><button id="reset" type="button">Restart expedition</button></aside>
+</div>
+</main>
+<script>
+const zones = {
+  fen: { title: "The Lantern Fen", text: "A lantern keeps watch over the first stone. Warding here drains one supply.", ward: "fen" },
+  vault: { title: "The Quartz Vault", text: "Crystal spurs ring when touched. Restoring this ward costs two vitality.", ward: "vault" },
+  bridge: { title: "The Silent Bridge", text: "The bridge has one ward socket. Placing the stone raises dread by one.", ward: "bridge" }
+};
+const start = () => ({ place:"camp", hp:7, supplies:2, dread:0, wards:[], event:"", ended:false });
+const reach = (next, place, event) => ({...next, place, event});
+function options(s) {
+  if (s.ended) return [];
+  if (s.place === "camp") return [
+    ...Object.entries(zones).map(([id,zone]) => [id, "Travel to " + zone.title]),
+    ["rest", "Rest and gather supplies (+1 dread)"],
+    ["seal", "Enter the Hollow"]
+  ];
+  if (s.place === "seal") return [["bind","Bind the dragon"],["camp","Return to camp"]];
+  const choices = [["camp","Return to camp"]];
+  if (!s.wards.includes(s.place) && (s.place !== "fen" || s.supplies > 0)) {
+    choices.unshift(["restore","Restore the ward"]);
+  }
+  return choices;
+}
+function step(s, action) {
+  if (!options(s).some(([key]) => key === action)) return s;
+  if (action === "rest") {
+    const dread=s.dread+1;
+    return {...s, hp:Math.min(7,s.hp+3), supplies:Math.min(3,s.supplies+1), dread,
+      event:dread>=6?"The dragon woke before the seal could be restored.":"You packed supplies and tended your wounds.", ended:dread>=6};
+  }
+  if (action === "restore") {
+    const hp=s.hp-(s.place==="vault"?2:0);
+    const dread=s.dread+(s.place==="bridge"?1:0);
+    const ended=hp<=0 || dread>=6;
+    return {...s,hp:Math.max(0,hp),dread,supplies:s.supplies-(s.place==="fen"?1:0),
+      wards:[...s.wards,s.place], ended,
+      event:ended?"The expedition is over.":"The stone lights up. This ward is restored."};
+  }
+  if (action === "bind") {
+    return {...s,ended:s.wards.length===3,event:s.wards.length===3
+      ?"The three wards answer together. The dragon sleeps beneath Rotland."
+      :"The seal needs all three wards. You can still return to camp."};
+  }
+  return reach(s, action, "");
+}
+function boot() {
+  let state=start();
+  const byId=id=>document.getElementById(id);
+  const paint=()=>{
+    const place=zones[state.place] ?? (state.place==="camp"
+      ? {title:"Wayfarer camp",text:"Choose where to travel. You can return after each ward."}
+      : {title:"The Hollow",text:"The dragon stirs behind the seal. Activate the three outer wards to bind it."});
+    byId("place").textContent=place.title;
+    byId("description").textContent=place.text;
+    byId("event").textContent=state.event;
+    for(const id of ["hp","supplies","dread"]) byId(id).textContent=state[id]+(id==="hp"?"/7":id==="dread"?"/6":"");
+    byId("wards").textContent=state.wards.length+"/3";
+    const buttons=options(state).map(([action,label])=>{
+      const button=document.createElement("button");
+      button.type="button";
+      button.textContent=label;
+      button.onclick=()=>{state=step(state,action);paint();focusAction();};
+      return button;
+    });
+    byId("actions").replaceChildren(...buttons);
+  };
+  const focusAction=()=> (byId("actions").querySelector("button") ?? byId("reset")).focus();
+  byId("reset").onclick=()=>{state=start();paint();focusAction();};
+  paint();
+}
+if (typeof document !== "undefined") boot();
+</script>
+</html>
