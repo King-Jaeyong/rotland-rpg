@@ -1,7 +1,11 @@
 # Rotland RPG · The Hollow Seal
 
-A new single-file browser demo based on the Rotland pitch of a sealed ancient dragon. Explore three locations, restore their wards and bind the dragon before dread reaches six.
+Play a short, single-file browser RPG. Explore the Lantern Fen, Quartz Vault, and Silent Bridge, restore their wards, and seal an ancient dragon before dread reaches six.
 
-Open `index.html` in a modern browser. The game works offline without external assets or libraries. Buttons support mouse and keyboard. Restart resets the current expedition.
+## Play
 
-Run `node test_game.cjs` to check the win, loss and ward rules. The demo uses original text and mechanics for this release.
+[Download the HTML game](https://raw.githubusercontent.com/King-Jaeyong/rotland-rpg/main/index.html) and open it in a browser. It works offline and uses no external assets. Use the action buttons to explore and manage vitality, supplies, and dread.
+
+## Check the game rules
+
+Run `node test_game.cjs` to verify the win, loss, and duplicate ward paths. The demo is based on the Rotland premise and uses original text and mechanics.
