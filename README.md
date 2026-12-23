@@ -9,3 +9,7 @@ Play a short, single-file browser RPG. Explore the Lantern Fen, Quartz Vault, an
 ## Check the game rules
 
 Run `node test_game.cjs` to verify the win, loss, and duplicate ward paths. The demo is based on the Rotland premise and uses original text and mechanics.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
